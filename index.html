@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#070a13" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f3f5fb" media="(prefers-color-scheme: light)" />
+  <meta name="description" content="Calendario de citas y control de pagos del tratamiento." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Mis Citas · Brackets</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400,500,600,700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+
+    <!-- ===== Header ===== -->
+    <header class="topbar">
+      <div class="topbar__title">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Calendario</h1>
+      </div>
+      <div class="topbar__actions">
+        <button id="btnTheme" class="iconbtn" type="button" aria-label="Cambiar tema">☀</button>
+        <button id="btnToday" class="btn-ghost" type="button">Hoy</button>
+      </div>
+    </header>
+
+    <!-- ===== Resumen / saldo ===== -->
+    <section class="summary" id="summary" aria-label="Resumen de pagos">
+      <div class="summary__row">
+        <div class="summary__block">
+          <span class="summary__label">Saldo restante</span>
+          <strong class="summary__amount" id="saldoAmount">$0</strong>
+        </div>
+        <button class="total-edit" id="btnEditTotal" type="button" aria-label="Editar costo total">
+          <span class="total-edit__label">Total</span>
+          <span class="total-edit__val" id="totalVal">$0</span>
+        </button>
+      </div>
+
+      <div class="progress" role="progressbar" aria-label="Avance del pago" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress__bar" id="progressBar"></div>
+      </div>
+      <div class="summary__meta">
+        <span id="pagadoText">Pagado $0</span>
+        <span id="percentText">0%</span>
+      </div>
+
+      <div class="next-appt" id="nextAppt" hidden>
+        <span class="next-appt__icon" aria-hidden="true">◷</span>
+        <div class="next-appt__body">
+          <span class="next-appt__label">Próxima cita</span>
+          <span class="next-appt__when" id="nextApptWhen"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Cambio de vista ===== -->
+    <nav class="viewswitch" id="viewSwitch" aria-label="Cambiar vista del calendario">
+      <button class="viewswitch__btn is-active" data-view="month" type="button">Mes</button>
+      <button class="viewswitch__btn" data-view="week" type="button">Semana</button>
+      <button class="viewswitch__btn" data-view="year" type="button">Año</button>
+    </nav>
+
+    <!-- ===== Navegación de periodo ===== -->
+    <div class="periodnav">
+      <button class="periodnav__arrow" id="btnPrev" type="button" aria-label="Periodo anterior">‹</button>
+      <h2 class="periodnav__label" id="periodLabel">—</h2>
+      <button class="periodnav__arrow" id="btnNext" type="button" aria-label="Periodo siguiente">›</button>
+    </div>
+
+    <!-- ===== Contenedor de la vista ===== -->
+    <main class="calendar" id="calendar"></main>
+
+  </div>
+
+  <!-- ===== Modal de día ===== -->
+  <div class="modal" id="dayModal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__sheet" role="dialog" aria-modal="true" aria-labelledby="modalDate">
+      <div class="modal__handle" aria-hidden="true"></div>
+      <header class="modal__head">
+        <div>
+          <h3 class="modal__title" id="modalDate">Día</h3>
+          <span class="modal__sub" id="modalDaySub"></span>
+        </div>
+        <button class="modal__close" data-close type="button" aria-label="Cerrar">✕</button>
+      </header>
+
+      <div class="modal__list" id="citaList"></div>
+
+      <form class="citaform" id="citaForm">
+        <h4 class="citaform__title" id="citaFormTitle">Nueva cita</h4>
+        <input type="hidden" id="citaId" />
+        <div class="field">
+          <label for="citaTime">Hora</label>
+          <input type="time" id="citaTime" />
+        </div>
+        <div class="field">
+          <label for="citaAmount">Abono / pago ($)</label>
+          <input type="number" id="citaAmount" inputmode="decimal" min="0" step="50" placeholder="0" />
+        </div>
+        <div class="field">
+          <label for="citaNotes">Notas</label>
+          <textarea id="citaNotes" rows="2" placeholder="Ej. cambio de ligas, ajuste de arco…"></textarea>
+        </div>
+        <div class="citaform__actions">
+          <button type="button" class="btn-ghost" id="btnCancelEdit" hidden>Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSaveCita">Guardar cita</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== Modal editar total ===== -->
+  <div class="modal modal--center" id="totalModal" hidden>
+    <div class="modal__backdrop" data-close-total></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="totalModalTitle">
+      <h3 class="modal__title" id="totalModalTitle">Costo total del tratamiento</h3>
+      <p class="modal__hint">El saldo se calcula restando tus abonos a este total.</p>
+      <div class="field">
+        <label for="totalInput">Total ($)</label>
+        <input type="number" id="totalInput" inputmode="decimal" min="0" step="100" />
+      </div>
+      <div class="citaform__actions">
+        <button type="button" class="btn-ghost" data-close-total>Cancelar</button>
+        <button type="button" class="btn-primary" id="btnSaveTotal">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
